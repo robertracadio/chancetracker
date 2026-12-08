@@ -30,7 +30,11 @@ keyword rules, the bank's own category column when there is one, or rules you ma
 merchant ("file all from Blue Bottle under Dining"). An optional **Sort with Claude** button sends
 only merchant names to sort the leftovers. The page shows spending by month and category, top
 merchants, recurring charges, and a searchable transaction list with CSV export. Card payments
-and transfers are left out of spending so they don't count twice.
+and transfers are left out of spending so they don't count twice: card purchases are counted on
+the card statement, so paying the card from a bank account is a transfer. A bank payment is
+recognized by its wording (card issuer or "credit card" plus pay/pmt/autopay, but not mortgage
+or loan payments), or by matching a payment credit on an uploaded card statement for the same
+amount within 10 days.
 
 Spending is stored as negative amounts. If a file's charges look mostly positive (common in card
 exports), the signs are flipped automatically; **Flip signs** on a statement fixes a wrong guess.

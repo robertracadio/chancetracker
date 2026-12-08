@@ -112,7 +112,7 @@ td select{min-height:38px;font-size:15px;max-width:12em}
  <section class="band"><div class="wrap grid">
   <div>
    <h2 id="chartTitle">Spending by month</h2>
-   <p class="sub">Tap a month to look inside it. Transfers and card payments are left out.</p>
+   <p class="sub" id="chartSub">Tap a month to look inside it. Card payments and transfers are left out.</p>
    <div class="fig" id="figbox"><svg id="chart" role="img" aria-label="Monthly spending by category"></svg></div>
    <div class="legend" id="legend"></div>
   </div>
@@ -160,12 +160,13 @@ const CATS=[
  ['Travel','#0f8b8d',/airline|airlines|delta air|united air|american air|southwest|jetblue|alaska air|hotel|marriott|hilton|hyatt|airbnb|vrbo|expedia|booking\.com|hertz|avis|enterprise rent/],
  ['Entertainment','#b8860b',/cinema|amc |regal|theater|theatre|ticketmaster|stubhub|steam|playstation|xbox|nintendo|concert|museum|bowling/],
  ['Fees & interest','#7c2d12',/\bfee\b|\bfees\b|interest charge|finance charge|overdraft|late charge|annual membership/],
- ['Transfers','#94a3b8',/payment thank you|autopay|auto pay|online payment|payment received|mobile payment|transfer|xfer|zelle|venmo|cash app|credit card payment|card payment|epay|crd pmt|\bpymt\b|\bpmt\b|loan payment|payment - thank|applecard gsbank|amex epayment/],
+ ['Transfers','#94a3b8',/payment thank you|autopay|auto pay|online payment|payment received|mobile payment|transfer|xfer|zelle|venmo|cash app|credit card payment|card payment|epay|crd pmt|loan payment|payment - thank|applecard gsbank|amex epayment/],
  ['Cash & ATM','#64748b',/\batm\b|cash withdrawal/],
  ['Income','#1d7a4a',/payroll|direct dep|salary|paycheck|deposit|interest paid|interest earned|refund|reimburse|dividend/],
  ['Other','#a3a3a3',null]];
 const CNAME=CATS.map(c=>c[0]),COL=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
 const NOSPEND=new Set(['Transfers','Income']);
+const TRANSFER=CATS.find(c=>c[0]==='Transfers')[2];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=(n,d=0)=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -180,9 +181,12 @@ function mkey(desc){
  return s.split(' ').slice(0,3).join(' ')||desc.toLowerCase().slice(0,20);
 }
 const title=k=>k.replace(/\b[a-z]/g,c=>c.toUpperCase());
+// Paying a credit card from a bank account: the purchases are already counted on the card statement.
+const ISSUER=/chase|amex|american express|capital one|cap one|\bciti|discover|barclay|synchrony|\bsyf\b|bk of amer|bank of america|\bboa\b|wells fargo|\bwf\b|apple ?card|gsbank|goldman|us ?bank|\btd\b|pnc|navy fed|bilt|credit one|card ?services|cardmember/;
+const cardPay=d=>{d=d.replace(/apple pay|google pay|samsung pay|paypal/g,'');return(/credit ?card|\bcrd\b|\bcc\b|card ending|to card/.test(d)||ISSUER.test(d))&&/pay|pmt|pymt/.test(d)&&!/mortgage|home loan|auto loan|student loan|payroll/.test(d)};
 function autoCat(desc,amt){
  const d=' '+desc.toLowerCase()+' ';
- if(CATS.find(c=>c[0]==='Transfers')[2].test(d))return'Transfers';
+ if(TRANSFER.test(d)||cardPay(d)||(amt>0&&/\bpmt\b|\bpymt\b|\bpayment\b|\bcredit\b/.test(d)&&!/refund|return/.test(d)))return'Transfers';
  for(const[n,,re]of CATS){if(!re||n==='Income')continue;if(re.test(d)){if(n==='Fees & interest'&&amt>0)continue;return n}}
  return amt>0?'Income':'Other';
 }
@@ -191,7 +195,17 @@ function autoCat(desc,amt){
 let docs=[],rules={},sample=true,sel=null,catSel=null,showN=150,store=null,pending=null;
 const BANKCAT=[[/food|drink|dining|restaurant/,'Dining'],[/grocer/,'Groceries'],[/gas|fuel|auto|transport/,'Transport'],[/travel|airfare|lodging/,'Travel'],[/merchandise|shopping|home|personal|retail/,'Shopping'],[/bill|utilit|phone|cable/,'Bills & utilities'],[/health|medical|pharm/,'Health'],[/entertain/,'Entertainment'],[/fee|adjust/,'Fees & interest']];
 const bankCat=s=>{s=(s||'').toLowerCase();for(const[re,c]of BANKCAT)if(re.test(s))return c;return null};
-function catOf(t){if(t.cat)return t.cat;const r=rules[mkey(t.desc)];if(r)return r;const a=autoCat(t.desc,t.amt);if(a==='Other'&&t.bc)return bankCat(t.bc)||a;return a}
+// A bank outflow that matches a card's payment credit (same amount, within 10 days, another statement) is a card payment.
+let paired=new Set();
+function pairPayments(all){
+ const out=new Set(),credits={};
+ for(const t of all)if(t.amt>0&&(t.cat||autoCat(t.desc,t.amt))==='Transfers')(credits[t.amt.toFixed(2)]=credits[t.amt.toFixed(2)]||[]).push(t);
+ for(const t of all){if(t.amt>=0)continue;const c=credits[(-t.amt).toFixed(2)];if(!c)continue;
+  const m=c.find(x=>!out.has(x.id)&&x._d.src!==t._d.src&&Math.abs(Date.parse(x.d)-Date.parse(t.d))<=10*864e5);
+  if(m){out.add(t.id);out.add(m.id)}}
+ return out;
+}
+function catOf(t){if(t.cat)return t.cat;const r=rules[mkey(t.desc)];if(r)return r;if(paired.has(t.id))return'Transfers';const a=autoCat(t.desc,t.amt);if(a==='Other'&&t.bc)return bankCat(t.bc)||a;return a}
 const allTx=()=>docs.flatMap(d=>d.tx.map(t=>(t._d=d,t)));
 
 // ---------- storage: claude db (private per person) or this browser ----------
@@ -318,7 +332,7 @@ function makeSample(){
   add(y,m,1,'ACME CORP PAYROLL DIRECT DEP',3150);add(y,m,15,'ACME CORP PAYROLL DIRECT DEP',3150);
   add(y,m,1,'MAPLE COURT APARTMENTS RENT',-1850);add(y,m,3,'NETFLIX.COM',-15.49);add(y,m,7,'SPOTIFY USA',-11.99);
   add(y,m,9,'COMCAST XFINITY INTERNET',-79.99);add(y,m,12,'PG&E ELECTRIC',-60-rnd()*45);add(y,m,18,'GEICO AUTO INSURANCE',-132.5);
-  add(y,m,20,'PLANET FITNESS',-24.99);add(y,m,25,'PAYMENT THANK YOU - WEB',-900-rnd()*400);
+  add(y,m,20,'PLANET FITNESS',-24.99);add(y,m,25,'CHASE CREDIT CRD AUTOPAY',-900-rnd()*400);
   for(let i=0;i<5;i++)add(y,m,2+i*6,['TRADER JOE\'S #552','SAFEWAY 1123','WHOLE FOODS MKT'][i%3],-(38+rnd()*90));
   for(let i=0;i<8;i++)add(y,m,1+Math.floor(rnd()*27),['SQ *BLUE BOTTLE COFFEE','CHIPOTLE 2231','DOORDASH*THAI BASIL','STARBUCKS STORE 0451','TST* LUCCA PIZZA'][Math.floor(rnd()*5)],-(6+rnd()*48));
   for(let i=0;i<3;i++)add(y,m,3+i*9,['UBER *TRIP','SHELL OIL 5741','LYFT *RIDE'][i],-(14+rnd()*40));
@@ -335,7 +349,7 @@ function spendBy(txs){const o={};for(const t of txs){const c=catOf(t);if(NOSPEND
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 
 function render(){
- const all=allTx(),ms=months();
+ const all=allTx(),ms=months();paired=pairPayments(all);
  if(sel&&!ms.includes(sel))sel=null;
  if(sel===null&&ms.length>1&&!render.done){sel=ms.at(-1);render.done=true}
  const cur=all.filter(inSel),spend=spendBy(cur),tot=sum(spend);
@@ -343,6 +357,8 @@ function render(){
  const perM=ms.map(m=>sum(spendBy(all.filter(t=>t.d.startsWith(m)))));
  const avg=perM.length?perM.reduce((a,b)=>a+b,0)/perM.length:0;
  const top=Object.entries(spend).sort((a,b)=>b[1]-a[1]);
+ const moved=cur.filter(t=>t.amt<0&&catOf(t)==='Transfers').reduce((a,t)=>a-t.amt,0);
+ $('chartSub').textContent='Tap a month to look inside it. '+(moved?`Left out: ${money(moved)} in card payments and transfers, since card purchases are counted on the card.`:'Card payments and transfers are left out.');
  // headline
  let h='Upload a statement to see where your money goes';
  if(all.length){const when=sel?mLabel(sel,1):'All '+ms.length+' months';
@@ -386,7 +402,7 @@ function render(){
  $('rows').innerHTML=rows.slice(0,showN).map(t=>{const c=catOf(t);return`<tr><td class="dt" data-l="Date">${esc(t.d.slice(5).replace('-','/'))}</td><td data-l="Description">${esc(t.desc)}</td><td data-l="Category"><select data-id="${esc(t.id)}" aria-label="Category">${opts(c)}</select></td><td class="n ${t.amt>0?'pos':''}" data-l="Amount">${money(t.amt,2)}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No matching transactions.</td></tr>';
  $('more').innerHTML=rows.length>showN?`<button class="btn" id="moreBtn">Show ${Math.min(150,rows.length-showN)} more of ${rows.length-showN}</button>`:'';
  // AI helper
- const unk=[...new Set(all.filter(t=>!t.cat&&!rules[mkey(t.desc)]&&autoCat(t.desc,t.amt)==='Other').map(t=>mkey(t.desc)))];
+ const unk=[...new Set(all.filter(t=>!t.cat&&!rules[mkey(t.desc)]&&autoCat(t.desc,t.amt)==='Other'&&!paired.has(t.id)).map(t=>mkey(t.desc)))];
  $('aiBox').innerHTML=ai&&unk.length&&!sample?`${unk.length} merchant${unk.length>1?'s':''} in Other. <button class="btn" id="aiBtn">Sort with Claude</button>`:'';
  $('aiBox').hidden=!$('aiBox').innerHTML;
  drawChart();
@@ -454,7 +470,7 @@ async function exportCSV(){
 }
 let ai=null;
 async function askClaude(){
- const unk=[...new Set(allTx().filter(t=>!t.cat&&!rules[mkey(t.desc)]&&autoCat(t.desc,t.amt)==='Other').map(t=>mkey(t.desc)))].slice(0,150);
+ const unk=[...new Set(allTx().filter(t=>!t.cat&&!rules[mkey(t.desc)]&&autoCat(t.desc,t.amt)==='Other'&&!paired.has(t.id)).map(t=>mkey(t.desc)))].slice(0,150);
  const btn=$('aiBtn');btn.disabled=true;btn.textContent='Sorting…';
  try{const prompt=`Assign each merchant name from a personal bank or card statement to exactly one category from this list: ${CNAME.filter(c=>c!=='Income').join(', ')}. Use "Other" only if you truly cannot tell. Reply with only a JSON object mapping each name exactly as given to its category.\n\nMerchants:\n${unk.join('\n')}`;
   const out=await ai.json(prompt,{modelTier:'quick'});let n=0;
