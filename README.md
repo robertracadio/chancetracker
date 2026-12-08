@@ -21,3 +21,18 @@ named offers ("Cabin in March, $180 each"); each deal shows the crew's average o
 latest rating. Each friend gets a dial with their latest rating, its change from the previous
 one, and a line of past ratings. Like the tracker, it's hosted as a claude.ai artifact with
 a shared database, and Export CSV backs up the data.
+
+## Spending Sorter
+
+`spending.html` sorts your spending into categories from uploaded credit card and bank statements
+(CSV, OFX/QFX, or PDF). Files are parsed in the browser. Each transaction gets a category from
+keyword rules, the bank's own category column when there is one, or rules you make by re-filing a
+merchant ("file all from Blue Bottle under Dining"). An optional **Sort with Claude** button sends
+only merchant names to sort the leftovers. The page shows spending by month and category, top
+merchants, recurring charges, and a searchable transaction list with CSV export. Card payments
+and transfers are left out of spending so they don't count twice.
+
+Spending is stored as negative amounts. If a file's charges look mostly positive (common in card
+exports), the signs are flipped automatically; **Flip signs** on a statement fixes a wrong guess.
+Uploads are de-duplicated against earlier files. On claude.ai each person's data is saved under
+`data/users/<their id>/`, private even from the page owner; elsewhere it's kept in the browser.
