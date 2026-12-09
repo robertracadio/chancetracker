@@ -91,6 +91,7 @@ td select{min-height:38px;font-size:15px;max-width:12em}
 .filt .months{margin-top:0;flex:1}
 .top select{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 30%,transparent);border-radius:99px;flex:none;max-width:45%}
 .top select option{color:#10223a;background:#fff}
+#expMsg{font-size:14px;color:var(--mut)}
 td.ac{color:var(--mut);font-size:14px;white-space:nowrap}
 .stmts .acts{display:flex;gap:6px;flex-wrap:wrap}
 .stmts .btn{min-height:38px;padding:0 10px;font-size:14px}
@@ -149,6 +150,7 @@ td.ac{color:var(--mut);font-size:14px;white-space:nowrap}
    <input type="search" id="q" placeholder="Search description or amount" aria-label="Search transactions">
    <select id="catF" aria-label="Category filter"></select>
    <button class="btn" id="exp">Export CSV</button>
+   <span id="expMsg" role="status" aria-live="polite"></span>
   </div>
   <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Category</th><th class="n">Amount</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div id="more"></div>
@@ -519,11 +521,23 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)dz.classList.remov
 document.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])});
 
 async function exportCSV(){
- const q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
- const csv='Date,Description,Merchant,Category,Amount,Account,File\n'+allTx().sort((a,b)=>a.d.localeCompare(b.d)).map(t=>[t.d,t.desc,title(mkey(t.desc)),catOf(t),t.amt.toFixed(2),acctOf(t._d),t._d.name].map(String).map(q).join(',')).join('\n');
- const dl=await window.claude?.use?.('downloads').catch(()=>null);
- try{if(dl){await dl.save({filename:'spending.csv',data:csv});note('Exported spending.csv');return}}catch(e){}
- try{await navigator.clipboard.writeText(csv);note('Copied as CSV. Paste it into a spreadsheet.')}catch{note('Export is not available in this view.')}
+ const btn=$('exp'),say=m=>{$('expMsg').textContent=m};
+ const q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v,txs=allTx().sort((a,b)=>a.d.localeCompare(b.d));
+ const csv='Date,Description,Merchant,Category,Amount,Account,File\n'+txs.map(t=>[t.d,t.desc,title(mkey(t.desc)),catOf(t),t.amt.toFixed(2),acctOf(t._d),t._d.name].map(String).map(q).join(',')).join('\n');
+ const n=new Date(),p2=x=>String(x).padStart(2,'0'),fname=`spending-${n.getFullYear()}-${p2(n.getMonth()+1)}-${p2(n.getDate())}.csv`,what=`${txs.length} transactions`;
+ btn.disabled=true;say('Preparing…');
+ try{
+  const C=window.claude;
+  if(!C?.use){ // running on your own computer: a normal browser download works
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=fname;
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+   say(`Downloaded ${fname} (${what}). Check your Downloads folder.`);return}
+  // on claude.ai the page can't start downloads itself; it asks the viewer to save the file
+  const dl=await Promise.race([C.use('downloads'),new Promise(r=>setTimeout(()=>r(null),5000))]).catch(()=>null);
+  if(dl){try{await dl.save({filename:fname,data:'﻿'+csv});say(`Saved ${fname} (${what}).`);return}catch(e){console.warn(e)}}
+  try{await navigator.clipboard.writeText(csv);say(`Couldn't save a file here, so ${what} were copied as CSV. Paste into a spreadsheet.`)}
+  catch{say('Export was blocked in this view. Try again, or open the page on its own tab.')}
+ }finally{btn.disabled=false}
 }
 let ai=null;
 async function askClaude(){

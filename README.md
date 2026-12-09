@@ -48,3 +48,6 @@ Spending is stored as negative amounts. If a file's charges look mostly positive
 exports), the signs are flipped automatically; **Flip signs** on a statement fixes a wrong guess.
 Uploads are de-duplicated against earlier files. On claude.ai each person's data is saved under
 `data/users/<their id>/`, private even from the page owner; elsewhere it's kept in the browser.
+
+**Export CSV** downloads `spending-<date>.csv` when the page runs on your own computer; on claude.ai it asks
+to save the file, and falls back to copying the CSV if saving isn't available.
