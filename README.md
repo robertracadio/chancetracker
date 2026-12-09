@@ -36,6 +36,14 @@ recognized by its wording (card issuer or "credit card" plus pay/pmt/autopay, bu
 or loan payments), or by matching a payment credit on an uploaded card statement for the same
 amount within 10 days.
 
+Each file is filed under an account. Type an account name in the box beside **Upload files** to
+put every file in that upload under it; leave it blank and the account is guessed from the file
+name (card issuer, "checking"/"savings", and a 4-digit account ending, e.g.
+`Chase1234_Activity_2026.csv` → "Chase ••1234"), falling back to an account-number column or the
+OFX/PDF account details. Later files that match the same issuer and ending join that account. In the
+Accounts panel you can rename an account, move a file to another account, and tap an account (or use
+the account menu at the top) to see only its spending. The table and CSV export include the account.
+
 Spending is stored as negative amounts. If a file's charges look mostly positive (common in card
 exports), the signs are flipped automatically; **Flip signs** on a statement fixes a wrong guess.
 Uploads are de-duplicated against earlier files. On claude.ai each person's data is saved under
