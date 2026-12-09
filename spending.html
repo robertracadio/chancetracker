@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spending Sorter</title>
-<meta name="claude:search" content="A personal spending tracker: upload credit card and bank statements (CSV, OFX/QFX or PDF) and every transaction is sorted into categories like groceries, dining and bills. It shows where the money went each month with a stacked bar chart, category totals, top merchants, recurring charges and an editable transaction list, with a filter for each card or bank account. Similar to a budgeting app or expense categorizer.">
+<meta name="claude:search" content="A personal spending tracker: upload credit card and bank statements (CSV, OFX/QFX or PDF) and every transaction is sorted into categories like groceries, dining, pets, insurance and bills, or categories you add. It shows where the money went each month with a stacked bar chart, category totals, top merchants, recurring charges and an editable transaction list, with a filter for each card or bank account. Similar to a budgeting app or expense categorizer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +79,8 @@ td select{min-height:38px;font-size:15px;max-width:12em}
 .toast{position:sticky;bottom:12px;margin-top:12px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .toast[hidden]{display:none}
 .toast .btn{min-height:38px}
+.toast .ed input{flex:1 1 160px;font:16px Inter,sans-serif;min-height:38px;border-radius:8px;border:0;padding:0 10px}
+.toast .ed{align-items:center}
 .empty{color:var(--mut);padding:18px 0}
 .stmts li{align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
 .stmts li.fl{padding:6px 0 6px 14px;font-size:14px}
@@ -164,12 +166,18 @@ td.ac{color:var(--mut);font-size:14px;white-space:nowrap}
 <script>
 {
 const CATS=[
+ ['Pets','#c026d3',/petco|petsmart|chewy|\bvet\b|veterinar|animal hosp|banfield|\bvca\b|rover\.com|\brover\b|barkbox|bark box|pet supplies|\bpets?\b|trupanion|embrace pet|pumpkin pet|petfood|groomin/],
+ ['Insurance','#1e3a8a',/insurance|\binsur|geico|progressive|state farm|allstate|lemonade|liberty mutual|farmers ins|nationwide|metlife|prudential|aflac|\broot ins|hippo ins|policygenius|haven life|ladder life|\busaa p&c|travelers ins|the hartford/],
+ ['Personal care','#f59e0b',/salon|barber|\bhair|\bnails?\b|\bspa\b|massage|great clips|supercuts|sephora|ulta|waxing|beauty|cosmetic/],
+ ['Kids & childcare','#84cc16',/daycare|day care|childcare|child care|preschool|kindercare|bright horizons|babysit|care\.com|nanny|carter'?s|buy buy baby|summer camp|tutor/],
+ ['Education','#0891b2',/tuition|university|college|\bschool|coursera|udemy|textbook|chegg|masterclass|skillshare|edx/],
+ ['Gifts & donations','#e11d48',/donat|charity|gofundme|red cross|unicef|wikimedia|church|tithe|1-800-flowers|\bftd\b|giving|foundation|salvation army|goodwill donation/],
  ['Groceries','#2e9e5b',/whole ?foods|trader joe|safeway|kroger|aldi|publix|wegmans|costco|sprouts|grocery|market|h-e-b|heb |food lion|giant|albertsons|instacart|ralphs|vons|meijer|fresh/],
  ['Dining','#ff7a1a',/restaurant|cafe|coffee|starbucks|dunkin|blue bottle|peet|mcdonald|chipotle|pizza|burger|taco|sushi|grill|kitchen|bar |bistro|diner|doordash|uber ?eats|grubhub|postmates|sweetgreen|panera|subway|chick-fil|wendy|kfc|bakery|tst\*|toast|eatery|ramen|thai|deli/],
  ['Transport','#4fb3e8',/uber|lyft|shell|chevron|exxon|\bmobil\b|\bbp\b|arco|valero|sunoco|citgo|fuel|gas station|parking|park ?mobile|\btolls?\b|transit|\bmetro\b|\bmta\b|clipper|bart|amtrak|zipcar|tesla supercharger|76 /],
- ['Shopping','#8a5cd6',/amazon|amzn|target|walmart|best buy|ebay|etsy|ikea|home depot|lowe'?s|macy|nordstrom|tj ?maxx|marshalls|old navy|gap |uniqlo|zara|apple store|wayfair|shein|nike|sephora|ulta|kohl/],
+ ['Shopping','#8a5cd6',/amazon|amzn|target|walmart|best buy|ebay|etsy|ikea|home depot|lowe'?s|macy|nordstrom|tj ?maxx|marshalls|old navy|gap |uniqlo|zara|apple store|wayfair|shein|nike|kohl/],
  ['Subscriptions','#d6457a',/netflix|spotify|hulu|disney|hbo|max\.com|youtube|apple\.com\/bill|itunes|google \*|icloud|adobe|microsoft|dropbox|patreon|substack|audible|\bnyt\b|new york times|peacock|paramount|chatgpt|openai|anthropic|claude\.ai|github|notion|duolingo/],
- ['Bills & utilities','#2e6f8e',/comcast|xfinity|verizon|at&t|att\*|t-mobile|tmobile|spectrum|electric|energy|power|pg&e|con ed|water|utility|utilities|internet|insurance|geico|progressive|state farm|allstate|lemonade/],
+ ['Bills & utilities','#2e6f8e',/comcast|xfinity|verizon|at&t|att\*|t-mobile|tmobile|spectrum|electric|energy|power|pg&e|con ed|water|utility|utilities|internet/],
  ['Housing','#6b7f2a',/\brent\b|mortgage|property mgmt|\bhoa\b|apartments|landlord/],
  ['Health','#c2410c',/cvs|walgreens|rite aid|pharmacy|dental|dentist|medical|clinic|hospital|doctor|health|\bvision|optometr|gym|fitness|equinox|planet fitness|peloton|classpass/],
  ['Travel','#0f8b8d',/airline|airlines|delta air|united air|american air|southwest|jetblue|alaska air|hotel|marriott|hilton|hyatt|airbnb|vrbo|expedia|booking\.com|hertz|avis|enterprise rent/],
@@ -179,7 +187,13 @@ const CATS=[
  ['Cash & ATM','#64748b',/\batm\b|cash withdrawal/],
  ['Income','#1d7a4a',/payroll|direct dep|salary|paycheck|deposit|interest paid|interest earned|refund|reimburse|dividend/],
  ['Other','#a3a3a3',null]];
-const CNAME=CATS.map(c=>c[0]),COL=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+const COL=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),TAIL=['Transfers','Income','Other'];
+let extra=[]; // categories you add yourself
+const PAL=['#6366f1','#14b8a6','#f97316','#a855f7','#22c55e','#eab308','#ef4444','#0ea5e9'];
+const colOf=c=>COL[c]||(extra.includes(c)?PAL[extra.indexOf(c)%PAL.length]:'#a3a3a3');
+// display order: alphabetical, with transfers, income and other last
+const catList=()=>[...CATS.map(c=>c[0]).filter(c=>!TAIL.includes(c)),...extra].sort((a,b)=>a.localeCompare(b)).concat(TAIL);
+const CNAME=CATS.map(c=>c[0]);
 const NOSPEND=new Set(['Transfers','Income']);
 const TRANSFER=CATS.find(c=>c[0]==='Transfers')[2];
 const $=id=>document.getElementById(id);
@@ -208,7 +222,7 @@ function autoCat(desc,amt){
 
 // ---------- state ----------
 let docs=[],rules={},sample=true,sel=null,catSel=null,acctSel=null,editing=null,showN=150,store=null,pending=null;
-const BANKCAT=[[/food|drink|dining|restaurant/,'Dining'],[/grocer/,'Groceries'],[/gas|fuel|auto|transport/,'Transport'],[/travel|airfare|lodging/,'Travel'],[/merchandise|shopping|home|personal|retail/,'Shopping'],[/bill|utilit|phone|cable/,'Bills & utilities'],[/health|medical|pharm/,'Health'],[/entertain/,'Entertainment'],[/fee|adjust/,'Fees & interest']];
+const BANKCAT=[[/\bpet/,'Pets'],[/insur/,'Insurance'],[/personal care|beauty|hair/,'Personal care'],[/child|kids/,'Kids & childcare'],[/educat|tuition/,'Education'],[/gift|donat|charit/,'Gifts & donations'],[/food|drink|dining|restaurant/,'Dining'],[/grocer/,'Groceries'],[/gas|fuel|auto|transport/,'Transport'],[/travel|airfare|lodging/,'Travel'],[/merchandise|shopping|home|personal|retail/,'Shopping'],[/bill|utilit|phone|cable/,'Bills & utilities'],[/health|medical|pharm/,'Health'],[/entertain/,'Entertainment'],[/fee|adjust/,'Fees & interest']];
 const bankCat=s=>{s=(s||'').toLowerCase();for(const[re,c]of BANKCAT)if(re.test(s))return c;return null};
 // A bank outflow that matches a card's payment credit (same amount, within 10 days, another statement) is a card payment.
 let paired=new Set();
@@ -227,8 +241,8 @@ const allTx=()=>docs.flatMap(d=>d.tx.map(t=>(t._d=d,t)));
 
 // ---------- storage: claude db (private per person) or this browser ----------
 const LS='spending.v1';
-const local={async load(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');return j||{docs:[],rules:{}}}catch{return{docs:[],rules:{}}}},
- save(){try{localStorage.setItem(LS,JSON.stringify({docs:docs.map(strip),rules}))}catch{}},put(){this.save()},del(){this.save()},putRules(){this.save()}};
+const local={async load(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');return j||{docs:[],rules:{},extra:[]}}catch{return{docs:[],rules:{},extra:[]}}},
+ save(){try{localStorage.setItem(LS,JSON.stringify({docs:docs.map(strip),rules,extra}))}catch{}},put(){this.save()},del(){this.save()},putRules(){this.save()}};
 const strip=d=>({id:d.id,src:d.src,name:d.name,acct:d.acct,akey:d.akey,kind:d.kind,added:d.added,tx:d.tx.map(({id,d:dt,desc,amt,cat,bc})=>Object.assign({id,d:dt,desc,amt},cat?{cat}:{},bc?{bc}:{}))});
 const chains={};
 function queue(id,fn){chains[id]=(chains[id]||Promise.resolve()).then(fn).catch(e=>{console.warn(e);note('Could not save a change: '+(e?.message||e))})}
@@ -237,10 +251,10 @@ async function startDb(){
  const db=await C.use('db').catch(()=>null);if(!db)return null;
  const user=await C.use('user').catch(()=>null);const id=await user?.id?.().catch(()=>null);if(!id)return null;
  const col=db.collection('data/users/'+id);
- return{async load(){const snap=await col.get();const out={docs:[],rules:{}};for(const s of snap.docs){const v=s.data();if(v&&v.rules)out.rules={...v.rules};else if(v&&v.tx)out.docs.push({...v,tx:v.tx.map(t=>({...t}))})}return out},
+ return{async load(){const snap=await col.get();const out={docs:[],rules:{}};for(const s of snap.docs){const v=s.data();if(v&&v.rules){out.rules={...v.rules};out.extra=[...(v.extra||[])]}else if(v&&v.tx)out.docs.push({...v,tx:v.tx.map(t=>({...t}))})}return out},
   put(d){const x=strip(d);queue(d.id,()=>col.doc(d.id).set(x))},
   del(d){queue(d.id,()=>col.doc(d.id).delete())},
-  putRules(){const r={...rules};queue('settings',()=>col.doc('settings').set({rules:r}))}};
+  putRules(){const r={...rules},x=[...extra];queue('settings',()=>col.doc('settings').set({rules:r,extra:x}))}};
 }
 
 // ---------- parsing ----------
@@ -419,7 +433,7 @@ function render(){
  $('mode').textContent=sample?'Sample data — upload to replace':store===local?'Saved in this browser':'Saved privately to your account';
  // categories
  const mx=top.length?top[0][1]:1;
- $('cats').innerHTML=top.length?top.map(([c,v])=>`<button class="cat" data-c="${esc(c)}" aria-pressed="${catSel===c}"><span>${esc(c)}</span><span><span class="bar" style="display:block;width:${Math.max(2,v/mx*100)}%;background:${COL[c]}"></span></span><span class="v">${money(v)}<small>${tot?Math.round(v/tot*100):0}%</small></span></button>`).join(''):'<div class="empty">No spending in this period.</div>';
+ $('cats').innerHTML=top.length?top.map(([c,v])=>`<button class="cat" data-c="${esc(c)}" aria-pressed="${catSel===c}"><span>${esc(c)}</span><span><span class="bar" style="display:block;width:${Math.max(2,v/mx*100)}%;background:${colOf(c)}"></span></span><span class="v">${money(v)}<small>${tot?Math.round(v/tot*100):0}%</small></span></button>`).join(''):'<div class="empty">No spending in this period.</div>';
  $('catSub').textContent=catSel?`Showing ${catSel} below. Tap it again to clear.`:'Tap one to filter the transactions.';
  // merchants
  const mm={};for(const t of cur){if(NOSPEND.has(catOf(t)))continue;const k=mkey(t.desc);(mm[k]=mm[k]||{v:0,n:0}).v-=t.amt;mm[k].n++}
@@ -442,11 +456,11 @@ function render(){
    `<li class="fl"><span>${esc(s.name)}<small>${s.n} transactions · ${s.n?esc(s.lo)+' to '+esc(s.hi):''}</small></span><span class="acts">${sample?'':`<button class="btn" data-mv="${esc(s.src)}" title="Put this file under another account">Move</button><button class="btn" data-flip="${esc(s.src)}" title="Use if charges show up as income">Flip signs</button><button class="btn" data-del="${esc(s.src)}">Remove</button>`}</span></li>`).join('')}).join('')||'<li class="empty">No statements yet.</li>';
  if(editing){const i=$('edIn');if(i&&document.activeElement!==i){i.focus();i.select()}}
  // filters + table
- $('catF').innerHTML=['<option value="">All categories</option>',...CNAME.map(c=>`<option ${catSel===c?'selected':''}>${esc(c)}</option>`)].join('');
+ $('catF').innerHTML=['<option value="">All categories</option>',...catList().map(c=>`<option ${catSel===c?'selected':''}>${esc(c)}</option>`)].join('');
  $('txTitle').textContent=(catSel||'Transactions')+(sel?' in '+mLabel(sel,1):'');
  const q=$('q').value.trim().toLowerCase();
  const rows=cur.filter(t=>(!catSel||catOf(t)===catSel)&&(!q||t.desc.toLowerCase().includes(q)||Math.abs(t.amt).toFixed(2).includes(q))).sort((a,b)=>b.d.localeCompare(a.d)||a.amt-b.amt);
- const opts=c=>CNAME.map(n=>`<option${n===c?' selected':''}>${esc(n)}</option>`).join('');
+ const opts=c=>catList().map(n=>`<option${n===c?' selected':''}>${esc(n)}</option>`).join('')+'<option value="__new">New category…</option>';
  $('rows').innerHTML=rows.slice(0,showN).map(t=>{const c=catOf(t);return`<tr><td class="dt" data-l="Date">${esc(t.d.slice(5).replace('-','/'))}</td><td data-l="Description">${esc(t.desc)}</td><td class="ac" data-l="Account">${esc(acctOf(t._d))}</td><td data-l="Category"><select data-id="${esc(t.id)}" aria-label="Category">${opts(c)}</select></td><td class="n ${t.amt>0?'pos':''}" data-l="Amount">${money(t.amt,2)}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">No matching transactions.</td></tr>';
  $('more').innerHTML=rows.length>showN?`<button class="btn" id="moreBtn">Show ${Math.min(150,rows.length-showN)} more of ${rows.length-showN}</button>`:'';
  // AI helper
@@ -463,7 +477,7 @@ function drawChart(){
  if(!ms.length){svg.innerHTML='';$('legend').innerHTML='';return}
  const per=ms.map(m=>spendBy(all.filter(t=>t.d.startsWith(m))));const tots={};per.forEach(o=>{for(const k in o)tots[k]=(tots[k]||0)+o[k]});
  const keys=Object.keys(tots).sort((a,b)=>tots[b]-tots[a]);const top=keys.slice(0,6),other=keys.slice(6);
- const series=[...top,...(other.length?['Everything else']:[])];const col=k=>COL[k]||'#a3a3a3';
+ const series=[...top,...(other.length?['Everything else']:[])];const col=k=>colOf(k);
  const val=(o,k)=>Math.max(0,k==='Everything else'?other.reduce((a,c)=>a+(o[c]||0),0):(o[k]||0));
  const totals=per.map(o=>series.reduce((a,k)=>a+val(o,k),0));const mx=Math.max(...totals,1);
  const step=10**Math.floor(Math.log10(mx));const nice=[1,2,2.5,5,10].map(x=>x*step).find(v=>mx/v<=5)||step*10;const top_=Math.ceil(mx/nice)*nice;
@@ -500,10 +514,20 @@ document.addEventListener('click',async e=>{
   for(const d of docs)if(d.tx.some(t=>mkey(t.desc)===pending.k))store.put(d);store.putRules();hideToast();render()}
  if(e.target.id==='noApply')hideToast();
 });
+function setCat(t,c){
+ t.cat=c;if(!sample)store.put(t._d);const k=mkey(t.desc),n=allTx().filter(x=>mkey(x.desc)===k&&x!==t).length;
+ if(n){pending={k,c};const T=$('toast');T.innerHTML=`<span>File all ${n+1} from <b>${esc(title(k))}</b> under ${esc(c)}, now and in future uploads?</span><button class="btn pri" id="applyAll">Yes, all</button><button class="btn" id="noApply">Just this one</button>`;T.hidden=false}else hideToast();
+ render()}
 $('rows').addEventListener('change',e=>{const s=e.target.closest('select[data-id]');if(!s)return;const t=allTx().find(x=>x.id===s.dataset.id);if(!t)return;
- t.cat=s.value;if(!sample)store.put(t._d);const k=mkey(t.desc),n=allTx().filter(x=>mkey(x.desc)===k&&x!==t).length;
- if(n){pending={k,c:s.value};const T=$('toast');T.innerHTML=`<span>File all ${n+1} from <b>${esc(title(k))}</b> under ${esc(s.value)}, now and in future uploads?</span><button class="btn pri" id="applyAll">Yes, all</button><button class="btn" id="noApply">Just this one</button>`;T.hidden=false}
- render()});
+ if(s.value==='__new'){s.value=catOf(t);pending=null;const T=$('toast');
+  T.innerHTML=`<form class="ed" id="newCat" data-tid="${esc(t.id)}"><span>New category for <b>${esc(title(mkey(t.desc)))}</b>:</span><input id="newCatIn" maxlength="30" placeholder="e.g. Hobbies" aria-label="New category name" autocomplete="off"><button class="btn pri">Create</button><button type="button" class="btn" id="noApply">Cancel</button></form>`;
+  T.hidden=false;$('newCatIn').focus();return}
+ setCat(t,s.value)});
+document.addEventListener('submit',e=>{if(e.target.id!=='newCat')return;e.preventDefault();
+ const name=$('newCatIn').value.trim().replace(/\s+/g,' ');if(!name)return;
+ const ex=catList().find(c=>c.toLowerCase()===name.toLowerCase());const c=ex||name;
+ if(!ex){extra.push(c);store.putRules()}
+ const t=allTx().find(x=>x.id===e.target.dataset.tid);if(t)setCat(t,c);else{hideToast();render()}});
 function hideToast(){pending=null;$('toast').hidden=true}
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-ek]');if(!f)return;e.preventDefault();
  const v=$('edIn').value.trim().slice(0,40);const key=f.dataset.ekey;
@@ -543,9 +567,9 @@ let ai=null;
 async function askClaude(){
  const unk=[...new Set(allTx().filter(t=>!t.cat&&!rules[mkey(t.desc)]&&autoCat(t.desc,t.amt)==='Other'&&!paired.has(t.id)).map(t=>mkey(t.desc)))].slice(0,150);
  const btn=$('aiBtn');btn.disabled=true;btn.textContent='Sorting…';
- try{const prompt=`Assign each merchant name from a personal bank or card statement to exactly one category from this list: ${CNAME.filter(c=>c!=='Income').join(', ')}. Use "Other" only if you truly cannot tell. Reply with only a JSON object mapping each name exactly as given to its category.\n\nMerchants:\n${unk.join('\n')}`;
+ try{const prompt=`Assign each merchant name from a personal bank or card statement to exactly one category from this list: ${catList().filter(c=>c!=='Income').join(', ')}. Use "Other" only if you truly cannot tell. Reply with only a JSON object mapping each name exactly as given to its category.\n\nMerchants:\n${unk.join('\n')}`;
   const out=await ai.json(prompt,{modelTier:'quick'});let n=0;
-  for(const k of unk){const c=out?.[k];if(typeof c==='string'&&CNAME.includes(c)&&c!=='Other'){rules[k]=c;n++}}
+  for(const k of unk){const c=out?.[k];if(typeof c==='string'&&catList().includes(c)&&c!=='Other'){rules[k]=c;n++}}
   store.putRules();note(`Claude sorted ${n} of ${unk.length} merchants. Change any you disagree with in the table.`);render();
  }catch(e){note(e?.code==='rate_limited'?'Claude is busy; try again in a minute.':'Could not sort with Claude: '+(e?.message||e));if(e?.code==='not_granted')ai=null;render()}
 }
@@ -557,7 +581,7 @@ store=local;docs=makeSample();render();
  let s=null;try{s=await startDb()}catch(e){console.warn(e)}
  store=s||local;let saved;try{saved=await store.load()}catch(e){note('Could not load saved data: '+(e.message||e));saved={docs:[],rules:{}}}
  clearTimeout(t);if(/Still connecting/.test($('report').textContent))note('');
- rules=saved.rules||{};if(saved.docs.length){docs=saved.docs;sample=false;sel=null;render.done=false}
+ rules=saved.rules||{};extra=saved.extra||[];if(saved.docs.length){docs=saved.docs;sample=false;sel=null;render.done=false}
  render();
  try{ai=await window.claude?.use?.('sample')||null}catch{ai=null}render();
 })();

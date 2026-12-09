@@ -25,7 +25,11 @@ a shared database, and Export CSV backs up the data.
 ## Spending Sorter
 
 `spending.html` sorts your spending into categories from uploaded credit card and bank statements
-(CSV, OFX/QFX, or PDF). Files are parsed in the browser. Each transaction gets a category from
+(CSV, OFX/QFX, or PDF). Files are parsed in the browser. Built-in categories: Groceries, Dining, Transport, Shopping, Subscriptions, Bills & utilities,
+Housing, Health, Insurance, Pets, Personal care, Kids & childcare, Education, Gifts & donations,
+Travel, Entertainment, Fees & interest, Cash & ATM, plus Transfers, Income and Other. Choose
+**New category…** in any transaction's category menu to add your own; it's saved with your rules.
+Each transaction gets a category from
 keyword rules, the bank's own category column when there is one, or rules you make by re-filing a
 merchant ("file all from Blue Bottle under Dining"). An optional **Sort with Claude** button sends
 only merchant names to sort the leftovers. The page shows spending by month and category, top
