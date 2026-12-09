@@ -172,6 +172,8 @@ const CATS=[
  ['Kids & childcare','#84cc16',/daycare|day care|childcare|child care|preschool|kindercare|bright horizons|babysit|care\.com|nanny|carter'?s|buy buy baby|summer camp|tutor/],
  ['Education','#0891b2',/tuition|university|college|\bschool|coursera|udemy|textbook|chegg|masterclass|skillshare|edx/],
  ['Gifts & donations','#e11d48',/donat|charity|gofundme|red cross|unicef|wikimedia|church|tithe|1-800-flowers|\bftd\b|giving|foundation|salvation army|goodwill donation/],
+ ['Taxes','#991b1b',/\birs\b|usataxpymt|us treas(ury)? tax|tax payment|property tax|dept of revenue|department of revenue|franchise tax|\beftps\b|county treas|tax collector/],
+ ['Home maintenance','#57534e',/handyman|plumb|hvac|heating|roofing|roofer|landscap|lawn care|gutter|pest control|terminix|orkin|locksmith|home owners club|paint store|appliance repair|home repair|contractor/],
  ['Groceries','#2e9e5b',/whole ?foods|trader joe|safeway|kroger|aldi|publix|wegmans|costco|sprouts|grocery|market|h-e-b|heb |food lion|giant|albertsons|instacart|ralphs|vons|meijer|fresh/],
  ['Dining','#ff7a1a',/restaurant|cafe|coffee|starbucks|dunkin|blue bottle|peet|mcdonald|chipotle|pizza|burger|taco|sushi|grill|kitchen|bar |bistro|diner|doordash|uber ?eats|grubhub|postmates|sweetgreen|panera|subway|chick-fil|wendy|kfc|bakery|tst\*|toast|eatery|ramen|thai|deli/],
  ['Transport','#4fb3e8',/uber|lyft|shell|chevron|exxon|\bmobil\b|\bbp\b|arco|valero|sunoco|citgo|fuel|gas station|parking|park ?mobile|\btolls?\b|transit|\bmetro\b|\bmta\b|clipper|bart|amtrak|zipcar|tesla supercharger|76 /],
@@ -229,7 +231,7 @@ function autoCat(desc,amt){
 
 // ---------- state ----------
 let docs=[],rules={},sample=true,sel=null,catSel=null,acctSel=null,editing=null,showN=150,store=null,pending=null;
-const BANKCAT=[[/\bpet/,'Pets'],[/insur/,'Insurance'],[/personal care|beauty|hair/,'Personal care'],[/child|kids/,'Kids & childcare'],[/educat|tuition/,'Education'],[/gift|donat|charit/,'Gifts & donations'],[/food|drink|dining|restaurant/,'Dining'],[/grocer/,'Groceries'],[/gas|fuel|auto|transport/,'Transport'],[/travel|airfare|lodging/,'Travel'],[/merchandise|shopping|home|personal|retail/,'Shopping'],[/bill|utilit|phone|cable/,'Bills & utilities'],[/health|medical|pharm/,'Health'],[/entertain/,'Entertainment'],[/fee|adjust/,'Fees & interest']];
+const BANKCAT=[[/\btax/,'Taxes'],[/home improvement|maintenance|repair/,'Home maintenance'],[/\bpet/,'Pets'],[/insur/,'Insurance'],[/personal care|beauty|hair/,'Personal care'],[/child|kids/,'Kids & childcare'],[/educat|tuition/,'Education'],[/gift|donat|charit/,'Gifts & donations'],[/food|drink|dining|restaurant/,'Dining'],[/grocer/,'Groceries'],[/gas|fuel|auto|transport/,'Transport'],[/travel|airfare|lodging/,'Travel'],[/merchandise|shopping|home|personal|retail/,'Shopping'],[/bill|utilit|phone|cable/,'Bills & utilities'],[/health|medical|pharm/,'Health'],[/entertain/,'Entertainment'],[/fee|adjust/,'Fees & interest']];
 const bankCat=s=>{s=(s||'').toLowerCase();for(const[re,c]of BANKCAT)if(re.test(s))return c;return null};
 // A bank outflow that matches a card's payment credit (same amount, within 10 days, another statement) is a card payment.
 let paired=new Set();

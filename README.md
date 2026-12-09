@@ -26,7 +26,7 @@ a shared database, and Export CSV backs up the data.
 
 `spending.html` sorts your spending into categories from uploaded credit card and bank statements
 (CSV, OFX/QFX, or PDF). Files are parsed in the browser. Built-in categories: Groceries, Dining, Transport, Shopping, Subscriptions, Bills & utilities,
-Housing, Health, Insurance, Pets, Personal care, Kids & childcare, Education, Gifts & donations,
+Housing, Home maintenance, Taxes, Health, Insurance, Pets, Personal care, Kids & childcare, Education, Gifts & donations,
 Travel, Entertainment, Fees & interest, Cash & ATM, plus Investment, Transfers, Income and Other.
 Investment (Betterment, Vanguard, Fidelity, brokerage transfers and the like) is left out of
 spending, like transfers, and shown as its own **Invested** figure. Choose
