@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spending Sorter</title>
-<meta name="claude:search" content="A personal spending tracker: upload credit card and bank statements (CSV, OFX/QFX or PDF) and every transaction is sorted into categories like groceries, dining, pets, insurance and bills, or categories you add. It shows where the money went each month with a stacked bar chart, category totals, top merchants, recurring charges and an editable transaction list, with a filter for each card or bank account. Similar to a budgeting app or expense categorizer.">
+<meta name="claude:search" content="A personal spending tracker: upload credit card and bank statements (CSV, OFX/QFX or PDF) and every transaction is sorted into categories like groceries, dining, pets, insurance and bills, investments, or categories you add. It shows where the money went each month with a stacked bar chart, category totals, top merchants, recurring charges and an editable transaction list, with a filter for each card or bank account. Similar to a budgeting app or expense categorizer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -128,7 +128,7 @@ td.ac{color:var(--mut);font-size:14px;white-space:nowrap}
  <section class="band"><div class="wrap grid">
   <div>
    <h2 id="chartTitle">Spending by month</h2>
-   <p class="sub" id="chartSub">Tap a month to look inside it. Card payments and transfers are left out.</p>
+   <p class="sub" id="chartSub">Tap a month to look inside it. Card payments, transfers and investments are left out.</p>
    <div class="fig" id="figbox"><svg id="chart" role="img" aria-label="Monthly spending by category"></svg></div>
    <div class="legend" id="legend"></div>
   </div>
@@ -167,7 +167,7 @@ td.ac{color:var(--mut);font-size:14px;white-space:nowrap}
 {
 const CATS=[
  ['Pets','#c026d3',/petco|petsmart|chewy|\bvet\b|veterinar|animal hosp|banfield|\bvca\b|rover\.com|\brover\b|barkbox|bark box|pet supplies|\bpets?\b|trupanion|embrace pet|pumpkin pet|petfood|groomin/],
- ['Insurance','#1e3a8a',/insurance|\binsur|geico|progressive|state farm|allstate|lemonade|liberty mutual|farmers ins|nationwide|metlife|prudential|aflac|\broot ins|hippo ins|policygenius|haven life|ladder life|\busaa p&c|travelers ins|the hartford/],
+ ['Insurance','#1e3a8a',/insurance|\binsur|geico|progressive|state farm|allstate|lemonade|liberty mutual|farmers ins|nationwide|metlife|prudential|aflac|\broot ins|hippo ins|policygenius|\bins serv|\bins\b - eft|farmers ins|trustmark|haven life|ladder life|\busaa p&c|travelers ins|the hartford/],
  ['Personal care','#f59e0b',/salon|barber|\bhair|\bnails?\b|\bspa\b|massage|great clips|supercuts|sephora|ulta|waxing|beauty|cosmetic/],
  ['Kids & childcare','#84cc16',/daycare|day care|childcare|child care|preschool|kindercare|bright horizons|babysit|care\.com|nanny|carter'?s|buy buy baby|summer camp|tutor/],
  ['Education','#0891b2',/tuition|university|college|\bschool|coursera|udemy|textbook|chegg|masterclass|skillshare|edx/],
@@ -183,18 +183,22 @@ const CATS=[
  ['Travel','#0f8b8d',/airline|airlines|delta air|united air|american air|southwest|jetblue|alaska air|hotel|marriott|hilton|hyatt|airbnb|vrbo|expedia|booking\.com|hertz|avis|enterprise rent/],
  ['Entertainment','#b8860b',/cinema|amc |regal|theater|theatre|ticketmaster|stubhub|steam|playstation|xbox|nintendo|concert|museum|bowling/],
  ['Fees & interest','#7c2d12',/\bfee\b|\bfees\b|interest charge|finance charge|overdraft|late charge|annual membership/],
- ['Transfers','#94a3b8',/payment thank you|autopay|auto pay|online payment|payment received|mobile payment|transfer|xfer|zelle|venmo|cash app|credit card payment|card payment|epay|crd pmt|loan payment|payment - thank|applecard gsbank|amex epayment/],
+ ['Investment','#4d7c0f',/betterment|vanguard|fidelity|robinhood|wealthfront|acorns|\bstash\b|e\*?trade|m1 finance|coinbase|brokerage|\b401 ?k\b|\bira contrib|treasury ?direct|public\.com|ally invest|schwab (?:brokerage|invest)/],
+ ['Transfers','#94a3b8',/payment thank you|autopay|auto pay|online payment|payment received|mobile payment|transfer|xfer|zelle|venmo|cash app|credit card payment|card payment|epay|crd pmt|loan payment|payment - thank|applecard gsbank|amex epayment|online\/mobile recurring|online\/mobile payment|ba electronic payment/],
  ['Cash & ATM','#64748b',/\batm\b|cash withdrawal/],
  ['Income','#1d7a4a',/payroll|direct dep|salary|paycheck|deposit|interest paid|interest earned|refund|reimburse|dividend/],
  ['Other','#a3a3a3',null]];
-const COL=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),TAIL=['Transfers','Income','Other'];
+const COL=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),TAIL=['Investment','Transfers','Income','Other'];
 let extra=[]; // categories you add yourself
 const PAL=['#6366f1','#14b8a6','#f97316','#a855f7','#22c55e','#eab308','#ef4444','#0ea5e9'];
 const colOf=c=>COL[c]||(extra.includes(c)?PAL[extra.indexOf(c)%PAL.length]:'#a3a3a3');
 // display order: alphabetical, with transfers, income and other last
 const catList=()=>[...CATS.map(c=>c[0]).filter(c=>!TAIL.includes(c)),...extra].sort((a,b)=>a.localeCompare(b)).concat(TAIL);
 const CNAME=CATS.map(c=>c[0]);
-const NOSPEND=new Set(['Transfers','Income']);
+const NOSPEND=new Set(['Transfers','Income','Investment']);
+const INVEST=CATS.find(c=>c[0]==='Investment')[2],INCOME=CATS.find(c=>c[0]==='Income')[2];
+// specific stores that would otherwise match a broader category first
+const PRE=[[/costco gas|safeway fuel|fred ?meyer fuel|kroger fuel|arco|chevron/,'Transport'],[/audible|kindle unltd|amazon prime/,'Subscriptions'],[/amazon fresh|amazon groce|whole ?foods|wholefds/,'Groceries'],[/\bvet\b|veterinar/,'Pets']];
 const TRANSFER=CATS.find(c=>c[0]==='Transfers')[2];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -215,8 +219,11 @@ const ISSUER=/chase|amex|american express|capital one|cap one|\bciti|discover|ba
 const cardPay=d=>{d=d.replace(/apple pay|google pay|samsung pay|paypal/g,'');return(/credit ?card|\bcrd\b|\bcc\b|card ending|to card/.test(d)||ISSUER.test(d))&&/pay|pmt|pymt/.test(d)&&!/mortgage|home loan|auto loan|student loan|payroll/.test(d)};
 function autoCat(desc,amt){
  const d=' '+desc.toLowerCase()+' ';
+ if(INVEST.test(d))return'Investment';
+ if(amt>0&&/payroll|direct dep|salary|paycheck/.test(d))return'Income';
  if(TRANSFER.test(d)||cardPay(d)||(amt>0&&/\bpmt\b|\bpymt\b|\bpayment\b|\bcredit\b/.test(d)&&!/refund|return/.test(d)))return'Transfers';
- for(const[n,,re]of CATS){if(!re||n==='Income')continue;if(re.test(d)){if(n==='Fees & interest'&&amt>0)continue;return n}}
+ for(const[re,n]of PRE)if(re.test(d))return n;
+ for(const[n,,re]of CATS){if(!re||n==='Income'||n==='Investment')continue;if(re.test(d)){if(n==='Fees & interest'&&amt>0)continue;return n}}
  return amt>0?'Income':'Other';
 }
 
@@ -300,8 +307,10 @@ function parseCSV(text){
  for(const r of rows.slice(h+1)){const d=parseDate(r[di]);if(!d)continue;let a;
   if(am>=0){a=parseAmt(r[am]);const ty=ti>=0?(r[ti]||'').trim().toLowerCase():'';if(a!=null&&/^(debit|dr|d|withdrawal)$/.test(ty)){a=-Math.abs(a);signed=true}else if(a!=null&&/^(credit|cr|c|deposit)$/.test(ty)){a=Math.abs(a);signed=true}}else{const x=parseAmt(r[db]),y=parseAmt(r[cr]);if(x==null&&y==null)continue;a=(y?Math.abs(y):0)-(x?Math.abs(x):0)}
   if(a==null||a===0&&!r[de])continue;
-  const t={d,desc:(r[de]||'').trim().replace(/\s+/g,' ')||'Unknown',amt:Math.round(a*100)/100};if(bci>=0&&r[bci])t.bc=r[bci].trim();if(aci>=0&&r[aci]&&r[aci].trim()){const v=r[aci].trim();t.ah=last4(v)?{last4:last4(v)}:{name:v.slice(0,32)}}tx.push(t)}
- if(!tx.length)throw Error('no transactions found');return{tx,signed};
+  const t={d,desc:(r[de]||'').trim().replace(/\s+/g,' ')||'Unknown',amt:Math.round(a*100)/100};if(bci>=0&&r[bci])t.bc=r[bci].trim();if(aci>=0&&r[aci]&&r[aci].trim()){const v=r[aci].trim();t.ah=/[a-z]{3}/i.test(v)?{name:v.replace(/\s+/g,' ').slice(0,40)}:{last4:last4(v)}}tx.push(t)}
+ if(!tx.length)throw Error('no transactions found');
+ const own=head.includes('merchant')&&head.includes('file')&&bci>=0; // a Spending Sorter export: its categories are yours
+ return{tx,signed,own};
 }
 function parseOFX(text){
  const tx=[];const tag=(b,t)=>(b.match(new RegExp('<'+t+'>([^<\\r\\n]*)','i'))||[])[1]?.trim();
@@ -361,13 +370,20 @@ async function addFiles(files){
    if(ext==='pdf'){note('Reading '+f.name+'…');r=await parsePDF(await f.arrayBuffer())}
    else{const t=await f.text();r=/<OFX>|OFXHEADER/i.test(t)?parseOFX(t):parseCSV(t)}
    const kind=orient(r);
+   let recat=0;
+   if(r.own){const have={};for(const t of allTx())(have[sig(t)]=have[sig(t)]||[]).push(t);const dirty=new Set();
+    for(const t of r.tx){const c=t.bc&&t.bc.trim();if(!c)continue;let name=catList().find(x=>x.toLowerCase()===c.toLowerCase());
+     if(!name&&c.length<=30){extra.push(c);name=c;store.putRules()}
+     const old=(have[sig(t)]||[]).shift();if(old){if(catOf(old)!==name){old.cat=name;dirty.add(old._d);recat++}}else t.cat=name}
+    dirty.forEach(d=>store.put(d))}
    const fresh=r.tx.filter(t=>!seen.has(sig(t)));fresh.forEach(t=>t.id=uid());
    const groups={};for(const t of fresh){const h=t.ah||r.hint||{};delete t.ah;const k=JSON.stringify(h);(groups[k]=groups[k]||{h,tx:[]}).tx.push(t)}
    if(!fresh.length)groups.none={h:r.hint||{},tx:[]};
+   if(!fresh.length&&r.own){msgs.push(`${f.name}: nothing new, ${recat} re-categorized`);continue}
    const names=[];
    for(const{h,tx}of Object.values(groups)){const g=guessAcct(f.name,h);const known=docs.find(d=>d.akey===g.key);const acct=forced||(known?known.acct:g.name);names.push(acct);
     const src=uid();for(let i=0;i<tx.length;i+=400){const d={id:'s'+src+'-'+i/400,src,name:f.name,acct,akey:g.key,kind,added:Date.now(),tx:tx.slice(i,i+400)};docs.push(d);store.put(d)}}
-   msgs.push(`${f.name} → ${names.join(', ')}: ${fresh.length} added`+(r.tx.length-fresh.length?`, ${r.tx.length-fresh.length} already here`:''));
+   msgs.push(`${f.name} → ${names.join(', ')}: ${fresh.length} added`+(r.tx.length-fresh.length?`, ${r.tx.length-fresh.length} already here`:'')+(recat?`, ${recat} re-categorized`:''));
   }catch(e){msgs.push(`${f.name}: ${e.message||e}`)}
  }
  $('upAcct').value='';sel=null;catSel=null;render.done=false;note(msgs.join(' · '));render();
@@ -410,8 +426,8 @@ function render(){
  const perM=ms.map(m=>sum(spendBy(all.filter(t=>t.d.startsWith(m)))));
  const avg=perM.length?perM.reduce((a,b)=>a+b,0)/perM.length:0;
  const top=Object.entries(spend).sort((a,b)=>b[1]-a[1]);
- const moved=cur.filter(t=>t.amt<0&&catOf(t)==='Transfers').reduce((a,t)=>a-t.amt,0);
- $('chartSub').textContent='Tap a month to look inside it. '+(moved?`Left out: ${money(moved)} in card payments and transfers, since card purchases are counted on the card.`:'Card payments and transfers are left out.');
+ const moved=cur.filter(t=>t.amt<0&&catOf(t)==='Transfers').reduce((a,t)=>a-t.amt,0),invested=-cur.filter(t=>catOf(t)==='Investment').reduce((a,t)=>a+t.amt,0);
+ $('chartSub').textContent='Tap a month to look inside it. '+(moved?`Left out: ${money(moved)} in card payments and transfers, since card purchases are counted on the card${invested?`, and ${money(invested)} invested`:''}.`:'Card payments, transfers and investments are left out.');
  // headline
  let h='Upload a statement to see where your money goes';
  if(all.length){const when=sel?mLabel(sel,1):'All '+ms.length+' months';
@@ -426,6 +442,7 @@ function render(){
   fig(money(tot),'Spent',ch!=null?`<span class="${ch>0?'up':'dn'}">${ch>0?'▲':'▼'} ${money(Math.abs(ch))}</span> vs ${mLabel(ms[pi-1],1).split(' ')[0]}`:''),
   fig(money(inc),'Income',''),
   fig(money(inc-tot),'Left over',inc?Math.round((inc-tot)/inc*100)+'% of income':''),
+  ...(invested?[fig(money(invested),'Invested',inc?Math.round(invested/inc*100)+'% of income':'')]:[]),
   fig(money(avg),'Average month',ms.length+' month'+(ms.length>1?'s':'')+' of data')].join(''):'';
  $('months').innerHTML=all.length?[`<button class="chip" data-m="" aria-pressed="${!sel}">All</button>`,...ms.map(m=>`<button class="chip" data-m="${m}" aria-pressed="${sel===m}">${esc(mLabel(m,1))}</button>`)].join(''):'';
  $('acctF').hidden=accts.length<2;$('acctF').innerHTML=['<option value="">All accounts</option>',...accts.map(a=>`<option${a===acctSel?' selected':''}>${esc(a)}</option>`)].join('');

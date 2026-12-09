@@ -27,7 +27,9 @@ a shared database, and Export CSV backs up the data.
 `spending.html` sorts your spending into categories from uploaded credit card and bank statements
 (CSV, OFX/QFX, or PDF). Files are parsed in the browser. Built-in categories: Groceries, Dining, Transport, Shopping, Subscriptions, Bills & utilities,
 Housing, Health, Insurance, Pets, Personal care, Kids & childcare, Education, Gifts & donations,
-Travel, Entertainment, Fees & interest, Cash & ATM, plus Transfers, Income and Other. Choose
+Travel, Entertainment, Fees & interest, Cash & ATM, plus Investment, Transfers, Income and Other.
+Investment (Betterment, Vanguard, Fidelity, brokerage transfers and the like) is left out of
+spending, like transfers, and shown as its own **Invested** figure. Choose
 **New category…** in any transaction's category menu to add your own; it's saved with your rules.
 Each transaction gets a category from
 keyword rules, the bank's own category column when there is one, or rules you make by re-filing a
@@ -47,6 +49,10 @@ name (card issuer, "checking"/"savings", and a 4-digit account ending, e.g.
 OFX/PDF account details. Later files that match the same issuer and ending join that account. In the
 Accounts panel you can rename an account, move a file to another account, and tap an account (or use
 the account menu at the top) to see only its spending. The table and CSV export include the account.
+
+Uploading a Spending Sorter export (it has Merchant, Category and File columns) keeps its
+categories: transactions already loaded take the file's category, and new ones are added with it.
+So you can export, fix categories in a spreadsheet, and upload the file again.
 
 Spending is stored as negative amounts. If a file's charges look mostly positive (common in card
 exports), the signs are flipped automatically; **Flip signs** on a statement fixes a wrong guess.
